@@ -5,6 +5,8 @@ import { Check, Copy, CreditCard, Loader2, MapPin, QrCode, Store, Truck } from "
 import { finalizarPedido } from "@/app/actions/checkout";
 import { cn, formatBRL } from "@/lib/utils";
 import { CONFIG_FRETE, cidadePermitida, cepPermitido, calcularFrete } from "@/config/frete";
+import { consultarStatusPix } from "@/app/actions/pedidos";
+import { useRouter } from "next/navigation";
 
 export type EnderecoSel = {
   id: number;
@@ -51,6 +53,8 @@ export function CheckoutForm({
   const [observacoes, setObservacoes] = useState("");
   const [estado, formAction, pending] = useActionState(finalizarPedido, {});
 
+  const router = useRouter();
+
   const enderecoSel = enderecos.find((e) => e.id === enderecoId);
   const ehRetirada = tipoEntrega === "RETIRADA";
 
@@ -71,6 +75,22 @@ export function CheckoutForm({
 
   // Determina o passo atual: se há pixData e é PIX, mostra etapa 4 (PIX)
   const passoAtual = pixData && pagamento === "PIX" ? 4 : passo;
+
+  // Polling automático: consulta o status do PIX a cada 30 segundos enquanto aguarda pagamento
+  useEffect(() => {
+    if (!pixData?.pedidoId) return;
+    if (pixData.qrCode === null) return;
+
+    const intervalo = setInterval(async () => {
+      const r = await consultarStatusPix(pixData.pedidoId);
+      if (r.ok && r.status === "APPROVED") {
+        clearInterval(intervalo);
+        router.push(`/conta/pedidos/${pixData.pedidoId}`);
+      }
+    }, 30000);
+
+    return () => clearInterval(intervalo);
+  }, [pixData?.pedidoId, router]);
 
   // ===CHECKOUT-STEPPER===
   return (

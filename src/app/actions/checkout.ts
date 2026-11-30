@@ -226,6 +226,7 @@ export async function finalizarPedido(
       // Retorna dados do PIX para exibir QR Code na tela de checkout (em vez de redirect)
       return {
         pixData: {
+          pedidoId: pedido.id,
           qrCode: pix.qrCode,
           qrCodeBase64: pix.qrCodeBase64,
           expiresAt: pix.qrCode ? Date.now() + 60 * 60 * 1000 : null,
