@@ -1,0 +1,18 @@
+# Robots.txt para DAVI PRODUTOS
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://daviprodutos.vercel.app/sitemap.xml
+
+# Não indexar páginas de admin, checkout e conta
+Disallow: /admin/
+Disallow: /checkout/
+Disallow: /conta/
+Disallow: /carrinho/
+Disallow: /api/
+
+# Indexar páginas públicas
+Allow: /
+Allow: /produtos/
+Allow: /busca
