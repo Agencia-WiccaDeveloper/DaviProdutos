@@ -14,7 +14,8 @@ import {
 } from "@/db/schema";
 import { lerSessao } from "@/lib/auth";
 import { obterOuCriarCarrinho } from "@/lib/session-cart";
-import { criarPagamentoPix } from "@/services/integracoes/pagamento/mercado-pago";
+import { criarPagamentoPix, consultarOrder } from "@/services/integracoes/pagamento/mercado-pago";
+import { conciliarPagamento } from "@/services/integracoes/pagamento/processador";
 
 const CANCELAVEIS = ["PENDING", "CONFIRMED"];
 
@@ -164,5 +165,55 @@ export async function gerarNovoPix(pedidoId: number): Promise<{
       ok: false,
       msg: "Não foi possível gerar o pagamento PIX. Tente novamente.",
     };
+  }
+};
+
+/** Consulta o status do PIX no Mercado Pago e atualiza o pedido (polling automático). */
+export async function consultarStatusPix(pedidoId: number): Promise<{
+  ok: boolean;
+  status?: string;
+  msg?: string;
+}> {
+  const sessao = await lerSessao();
+  if (!sessao) return { ok: false, msg: "Você precisa estar logado." };
+
+  const [pedido] = await db
+    .select()
+    .from(orders)
+    .where(and(eq(orders.id, pedidoId), eq(orders.userId, sessao.uid)))
+    .limit(1);
+
+  if (!pedido) return { ok: false, msg: "Pedido não encontrado." };
+  if (pedido.pagamento !== "PIX") {
+    return { ok: false, msg: "Este pedido não é PIX." };
+  }
+  if (!pedido.paymentExternalId) {
+    return { ok: false, msg: "Pagamento PIX não foi iniciado." };
+  }
+
+  try {
+    const consulta = await consultarOrder(pedido.paymentExternalId);
+    if (!consulta) {
+      return { ok: false, msg: "Não foi possível consultar o status do pagamento." };
+    }
+
+    // Atualiza o pedido via conciliador (idempotente)
+    await conciliarPagamento({
+      pedidoId: pedido.id,
+      provider: "MercadoPago",
+      pagamentoExternoId: pedido.paymentExternalId,
+      statusGateway: consulta.status,
+      metodo: consulta.metodo ?? undefined,
+    });
+
+    revalidatePath(`/conta/pedidos/${pedido.id}`);
+    revalidatePath("/conta/pedidos");
+
+    return {
+      ok: true,
+      status: consulta.status,
+    };
+  } catch {
+    return { ok: false, msg: "Erro ao consultar status do pagamento." };
   }
 }

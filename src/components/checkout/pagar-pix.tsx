@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { Check, Copy, Loader2, QrCode, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { gerarNovoPix } from "@/app/actions/pedidos";
+import { gerarNovoPix, consultarStatusPix } from "@/app/actions/pedidos";
 
 /**
  * Exibe o QR Code PIX (imagem base64) + código copia-e-cola, com status
@@ -34,6 +34,7 @@ export function PagarPix({
   const [agora, setAgora] = useState(() => Date.now());
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [statusAtual, setStatusAtual] = useState<string | null>(status);
 
   const expirado = expiresAt ? new Date(expiresAt).getTime() <= agora : false;
   const restanteMs = expiresAt ? new Date(expiresAt).getTime() - agora : 0;
@@ -49,6 +50,25 @@ export function PagarPix({
     const t = setInterval(() => setAgora(Date.now()), 1000);
     return () => clearInterval(t);
   }, [expiresAt, expirado]);
+
+  // Polling automático: consulta o status do PIX a cada 30 segundos enquanto aguarda pagamento
+  useEffect(() => {
+    if (!pedidoId) return;
+    if (statusAtual === "APPROVED" || statusAtual === "REJECTED" || statusAtual === "CANCELLED" || expirado) return;
+
+    const intervalo = setInterval(async () => {
+      const r = await consultarStatusPix(pedidoId);
+      if (r.ok && r.status && r.status !== statusAtual) {
+        setStatusAtual(r.status);
+        setAgora(Date.now());
+        if (r.status === "APPROVED") {
+          clearInterval(intervalo);
+        }
+      }
+    }, 30000);
+
+    return () => clearInterval(intervalo);
+  }, [pedidoId, statusAtual, expirado]);
 
   const rotulo: Record<string, string> = {
     PENDING: "Aguardando pagamento",
@@ -66,6 +86,7 @@ export function PagarPix({
       const r = await gerarNovoPix(pedidoId);
       if (r.ok) {
         setAgora(Date.now());
+        setStatusAtual("PENDING");
       } else {
         setMsg(r.msg ?? "Não foi possível gerar o pagamento PIX.");
       }
@@ -91,8 +112,11 @@ export function PagarPix({
     REFUNDED: "bg-slate-200 text-slate-600",
   };
 
+  // Usa statusAtual (atualizado via polling) com fallback para o status inicial
+  const statusEfetivo = statusAtual ?? status ?? "PENDING";
+
   const pagamentoExpirado =
-    status === "EXPIRED" || (status === "PENDING" && expirado);
+    statusEfetivo === "EXPIRED" || (statusEfetivo === "PENDING" && expirado);
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -105,19 +129,19 @@ export function PagarPix({
         <span
           className={cn(
             "rounded-full px-2.5 py-0.5 text-xs font-bold",
-            badge[status ?? "PENDING"] ?? badge.PENDING,
+            badge[statusEfetivo] ?? badge.PENDING,
           )}
         >
-          {rotulo[status ?? "PENDING"] ?? rotulo.PENDING}
+          {rotulo[statusEfetivo] ?? rotulo.PENDING}
         </span>
-        {status === "PENDING" && !expirado && restanteMs > 0 ? (
+        {statusEfetivo === "PENDING" && !expirado && restanteMs > 0 ? (
           <span className="text-xs font-semibold text-slate-500">
             Expira em {formatarTempoRestante(restanteMs)}
           </span>
         ) : null}
       </div>
 
-      {status === "APPROVED" ? (
+      {statusEfetivo === "APPROVED" ? (
         <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">
           <Check className="h-5 w-5" aria-hidden /> Pagamento confirmado! Obrigado
           pela compra.
@@ -175,7 +199,7 @@ export function PagarPix({
             {qrCode}
           </p>
           <p className="mt-2 text-center text-xs text-slate-400">
-            Após pagar, o status é atualizado automaticamente.
+            O status é atualizado automaticamente enquanto você aguarda.
           </p>
         </>
       ) : (
