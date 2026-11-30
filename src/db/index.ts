@@ -14,6 +14,9 @@ export const pool =
   mysql.createPool({
     uri: process.env.DATABASE_URL,
     connectionLimit: 10,
+    ssl: process.env.DATABASE_URL?.includes("ssl-mode=REQUIRED")
+      ? { rejectUnauthorized: false }
+      : false,
   });
 
 if (process.env.NODE_ENV !== "production") {
