@@ -24,6 +24,7 @@ import { calcularFrete, cidadePermitida, cepPermitido } from "@/config/frete";
 export type EstadoCheckout = {
   erro?: string;
   pixData?: {
+    pedidoId: number;
     qrCode: string | null;
     qrCodeBase64: string | null;
     expiresAt: number | null;
