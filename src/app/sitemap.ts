@@ -5,18 +5,20 @@ import { eq } from "drizzle-orm";
 
 const BASE_URL = "https://daviprodutos.vercel.app";
 
+type ChangeFrequency = MetadataRoute.Sitemap[number]["changeFrequency"];
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const paginasEstaticas = [
+  const paginasEstaticas: MetadataRoute.Sitemap = [
     {
       url: BASE_URL,
       lastModified: new Date(),
-      changeFrequency: "daily",
+      changeFrequency: "daily" as ChangeFrequency,
       priority: 1,
     },
     {
       url: `${BASE_URL}/produtos`,
       lastModified: new Date(),
-      changeFrequency: "daily",
+      changeFrequency: "daily" as ChangeFrequency,
       priority: 0.8,
     },
   ];
@@ -30,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const urlsProdutos = todosProdutos.map((p) => ({
     url: `${BASE_URL}/produtos/${p.slug}`,
     lastModified: p.updatedAt ? new Date(p.updatedAt) : new Date(),
-    changeFrequency: "weekly",
+    changeFrequency: "weekly" as ChangeFrequency,
     priority: 0.7,
   }));
 
@@ -43,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const urlsCategorias = todasCategorias.map((c) => ({
     url: `${BASE_URL}/produtos?categoria=${c.slug}`,
     lastModified: c.updatedAt ? new Date(c.updatedAt) : new Date(),
-    changeFrequency: "weekly",
+    changeFrequency: "weekly" as ChangeFrequency,
     priority: 0.6,
   }));
 

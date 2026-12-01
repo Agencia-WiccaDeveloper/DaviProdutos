@@ -48,11 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           url: `${SITE_URL}/produtos/${produto.slug}`,
           siteName: SITE_NAME,
           locale: "pt_BR",
-          type: "product",
-          price: {
-            amount: precoFinal.toString(),
-            currency: "BRL",
-          },
+          type: "website",
           images: [
             {
               url: imagem,
@@ -73,45 +69,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         robots: {
           index: true,
           follow: true,
-        },
-        // Structured Data - Product (JSON-LD)
-        other: {
-          "application/ld+json": [
-            {
-              "@context": "https://schema.org",
-              "@type": "Product",
-              name: produto.nome,
-              description:
-                produto.descricaoCurta ??
-                `Produto profissional da linha DAVI PRODUTOS para lavagem e estética automotiva.`,
-              image: imagem,
-              url: `${SITE_URL}/produtos/${produto.slug}`,
-              sku: produto.sku,
-              brand: {
-                "@type": "Brand",
-                name: SITE_NAME,
-              },
-              offers: {
-                "@type": "Offer",
-                url: `${SITE_URL}/produtos/${produto.slug}`,
-                priceCurrency: "BRL",
-                price: precoFinal.toString(),
-                availability:
-                  produto.estoque > 0
-                    ? "https://schema.org/InStock"
-                    : "https://schema.org/OutOfStock",
-                priceValidUntil: new Date(
-                  Date.now() + 30 * 24 * 60 * 60 * 1000
-                ).toISOString().split("T")[0],
-                seller: {
-                  "@type": "Organization",
-                  name: SITE_NAME,
-                  url: SITE_URL,
-                },
-              },
-              category: produto.categoria,
-            },
-          ],
         },
       };
     }
@@ -147,6 +104,48 @@ export default async function ProdutoPage({ params }: Props) {
 
   return (
     <>
+      {/* Structured Data - Product (JSON-LD) */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: produto.nome,
+            description:
+              produto.descricaoCurta ??
+              `Produto profissional da linha DAVI PRODUTOS para lavagem e estética automotiva.`,
+            image: imagem,
+            url: `${SITE_URL}/produtos/${produto.slug}`,
+            sku: produto.sku,
+            brand: {
+              "@type": "Brand",
+              name: SITE_NAME,
+            },
+            offers: {
+              "@type": "Offer",
+              url: `${SITE_URL}/produtos/${produto.slug}`,
+              priceCurrency: "BRL",
+              price: precoFinal.toString(),
+              availability:
+                produto.estoque > 0
+                  ? "https://schema.org/InStock"
+                  : "https://schema.org/OutOfStock",
+              priceValidUntil: new Date(
+                Date.now() + 30 * 24 * 60 * 60 * 1000
+              )
+                .toISOString()
+                .split("T")[0],
+              seller: {
+                "@type": "Organization",
+                name: SITE_NAME,
+                url: SITE_URL,
+              },
+            },
+            category: produto.categoria,
+          }),
+        }}
+      />
       {/* Breadcrumb */}
       <Container className="pt-4">
         <VoltarButton />
