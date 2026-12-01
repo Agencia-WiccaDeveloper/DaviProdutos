@@ -82,6 +82,9 @@ export const metadata: Metadata = {
     shortcut: "/favicon-16x16.png",
     apple: "/apple-touch-icon.png",
   },
+  verification: {
+    google: "p4wfdMMt3rfdpzW3X-74B3L1kzlAdObisVLjMLhGyIo",
+  },
 };
 
 export const viewport: Viewport = {
