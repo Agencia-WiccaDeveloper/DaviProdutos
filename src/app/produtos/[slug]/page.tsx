@@ -94,6 +94,7 @@ export default async function ProdutoPage({ params }: Props) {
   );
   const desconto = discountPercent(produto.preco, produto.precoPromocional);
   const precoFinal = Number(produto.precoPromocional ?? produto.preco);
+  const imagem = imagens?.[0]?.url ?? `${SITE_URL}/og-image.png`;
   const parcelado = (precoFinal / 12).toFixed(2).replace(".", ",");
   const dataFmt = (d: Date) =>
     new Date(d).toLocaleDateString("pt-BR", {
